@@ -56,22 +56,19 @@ func NewHasherWithMaxConcurrency(maxConcurrency int) (*Hasher, error) {
 	}, nil
 }
 
-// MaxConcurrency returns the maximum number of Argon2id operations allowed to execute concurrently.
-func (h *Hasher) MaxConcurrency() int {
-	return cap(h.semaphore)
-}
-
 func (h *Hasher) derive(ctx context.Context, password []byte, salt []byte, params *hashParams) ([]byte, error) {
-	err := ctx.Err()
-	if err != nil {
-		return nil, err
-	}
-
 	select {
 	case h.semaphore <- struct{}{}:
 		defer func() { <-h.semaphore }()
 	case <-ctx.Done():
 		return nil, ctx.Err()
+	}
+
+	// Re-check ctx.Err() after acquiring a slot because select chooses pseudo-randomly when both cases are ready,
+	// and ctx may also cancel between slot wakeup and goroutine scheduling.
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
 	}
 
 	hash := argon2.IDKey(

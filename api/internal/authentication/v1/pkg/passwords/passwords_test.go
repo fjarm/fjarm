@@ -63,8 +63,8 @@ func TestNewHasherWithMaxConcurrency(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewHasherWithMaxConcurrency(%d) unexpected error: %v", maxConcurrency, err)
 			}
-			if hasher.MaxConcurrency() != tc.wantMaxConcurrency {
-				t.Errorf("MaxConcurrency() = %d, want %d", hasher.MaxConcurrency(), tc.wantMaxConcurrency)
+			if cap(hasher.semaphore) != tc.wantMaxConcurrency {
+				t.Errorf("cap(hasher.semaphore) = %d, want %d", cap(hasher.semaphore), tc.wantMaxConcurrency)
 			}
 		})
 	}
@@ -105,8 +105,8 @@ func TestHasher_HashPassword(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Given
 			hasher := NewHasher()
-			if hasher.MaxConcurrency() < 1 {
-				t.Fatalf("NewHasher().MaxConcurrency() = %d, want >= 1", hasher.MaxConcurrency())
+			if cap(hasher.semaphore) < 1 {
+				t.Fatalf("cap(NewHasher().semaphore) = %d, want >= 1", cap(hasher.semaphore))
 			}
 
 			ctx, cancel := context.WithCancel(context.Background())
@@ -391,6 +391,83 @@ func TestHasher_SemaphoreConcurrencyControl(t *testing.T) {
 					t.Errorf("semaphore len = %d after cleanup, want 0", len(hasher.semaphore))
 				}
 			})
+		})
+	}
+}
+
+func TestHasher_derive(t *testing.T) {
+	fastParams := &hashParams{
+		memory:      64,
+		iterations:  1,
+		parallelism: 1,
+		saltLength:  16,
+		keyLength:   32,
+	}
+
+	tests := map[string]struct {
+		givenPreCanceledCtx bool
+		givenIterations     int
+		wantErr             bool
+		wantErrKind         error
+	}{
+		"valid_active_context_derives_key_and_releases_slot": {
+			givenPreCanceledCtx: false,
+			givenIterations:     1,
+			wantErr:             false,
+		},
+		"canceled_context_with_open_semaphore_aborts_without_leaking_slot": {
+			givenPreCanceledCtx: true,
+			givenIterations:     32,
+			wantErr:             true,
+			wantErrKind:         context.Canceled,
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Given
+			hasher, err := NewHasherWithMaxConcurrency(1)
+			if err != nil {
+				t.Fatalf("NewHasherWithMaxConcurrency got unexpected error: %v", err)
+			}
+			hasher.params = fastParams
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if tc.givenPreCanceledCtx {
+				cancel()
+			}
+
+			salt := []byte("0123456789abcdef")
+
+			for range tc.givenIterations {
+				// When
+				derived, deriveErr := hasher.derive(ctx, []byte("password"), salt, fastParams)
+
+				// Then
+				if tc.wantErr {
+					if deriveErr == nil {
+						t.Fatal("derive expected an error, got nil")
+					}
+					if !errors.Is(deriveErr, tc.wantErrKind) {
+						t.Errorf("derive error = %v, want %v", deriveErr, tc.wantErrKind)
+					}
+					if derived != nil {
+						t.Errorf("derive expected nil key on error, got %x", derived)
+					}
+				} else {
+					if deriveErr != nil {
+						t.Fatalf("derive got unexpected error: %v", deriveErr)
+					}
+					if uint32(len(derived)) != fastParams.keyLength {
+						t.Errorf("derive key length = %d, want %d", len(derived), fastParams.keyLength)
+					}
+				}
+
+				if len(hasher.semaphore) != 0 {
+					t.Errorf("semaphore len = %d after derive, want 0", len(hasher.semaphore))
+				}
+			}
 		})
 	}
 }
