@@ -15,6 +15,9 @@ go_library(
 
 go_test(
     name = "passwords_test",
-    srcs = ["passwords_test.go"],
+    srcs = [
+        "decode_hash_test.go",
+        "passwords_test.go",
+    ],
     embed = [":passwords"],
 )

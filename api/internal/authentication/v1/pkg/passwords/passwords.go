@@ -83,7 +83,7 @@ func VerifyPassword(password string, encodedCredential string) (bool, error) {
 // decodeHash parses an encoded hash string into its components - parameters, salt, and hash.
 func decodeHash(encodedHash string) (*decodedHash, error) {
 	parts := strings.Split(encodedHash, delimiter)
-	if len(parts) != 6 {
+	if len(parts) != 6 || parts[0] != "" {
 		return nil, ErrInvalidHashFormat
 	}
 
@@ -95,7 +95,7 @@ func decodeHash(encodedHash string) (*decodedHash, error) {
 	// Verify the version of argon2id that was used to hash the original credential is the one imported in argon2.
 	var version int
 	_, err := fmt.Sscanf(parts[2], "v=%d", &version)
-	if err != nil {
+	if err != nil || parts[2] != fmt.Sprintf("v=%d", version) {
 		return nil, ErrInvalidHashAlgorithmVersionFormat
 	}
 	if version != argon2.Version {
@@ -112,20 +112,28 @@ func decodeHash(encodedHash string) (*decodedHash, error) {
 		&params.parallelism,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrInvalidHashFormat, err)
+	}
+	if parts[3] != fmt.Sprintf("m=%d,t=%d,p=%d", params.memory, params.iterations, params.parallelism) {
+		return nil, ErrInvalidHashFormat
 	}
 
 	salt, err := readSalt(parts[4])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrInvalidHashFormat, err)
 	}
 	params.saltLength = len(salt)
 
 	hash, err := base64.RawStdEncoding.DecodeString(parts[5])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrInvalidHashFormat, err)
 	}
 	params.keyLength = uint32(len(hash))
+
+	err = params.validate()
+	if err != nil {
+		return nil, err
+	}
 
 	return &decodedHash{
 		params: &params,

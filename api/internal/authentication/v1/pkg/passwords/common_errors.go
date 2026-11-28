@@ -13,6 +13,10 @@ var ErrInvalidHashAlgorithmVersionFormat = fmt.Errorf("invalid hash algorithm ve
 // error and should result in connect.CodeInternal being returned to the client.
 var ErrInvalidHashFormat = fmt.Errorf("invalid hash format")
 
+// ErrInvalidHashParameters is returned when decoded Argon2id cost parameters, salt length, or key length fall outside
+// safe bounds. This is an unrecoverable error and should result in connect.CodeInternal being returned to the client.
+var ErrInvalidHashParameters = fmt.Errorf("invalid hash parameters")
+
 // ErrUnsupportedHashAlgorithm is returned when a hash is not using the Argon2ID algorithm. This is an unrecoverable
 // error and should result in connect.CodeInternal being returned to the client.
 var ErrUnsupportedHashAlgorithm = fmt.Errorf("unsupported hash algorithm")
