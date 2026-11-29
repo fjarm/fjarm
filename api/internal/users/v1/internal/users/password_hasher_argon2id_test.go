@@ -9,30 +9,75 @@ import (
 	"github.com/fjarm/fjarm/api/internal/authentication/v1/pkg/passwords"
 )
 
+func TestNewArgon2idPasswordHasher(t *testing.T) {
+	tests := map[string]struct {
+		givenHasher *passwords.Hasher
+		wantErr     bool
+		wantErrKind error
+	}{
+		"valid_non_nil_hasher": {
+			givenHasher: passwords.NewHasher(),
+			wantErr:     false,
+		},
+		"invalid_nil_hasher": {
+			givenHasher: nil,
+			wantErr:     true,
+			wantErrKind: ErrInvalidArgument,
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Given
+			hasher := tc.givenHasher
+
+			// When
+			adapter, err := NewArgon2idPasswordHasher(hasher)
+
+			// Then
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("NewArgon2idPasswordHasher expected an error, got nil")
+				}
+				if !errors.Is(err, tc.wantErrKind) {
+					t.Errorf("NewArgon2idPasswordHasher error = %v, want %v", err, tc.wantErrKind)
+				}
+				if adapter != nil {
+					t.Errorf("NewArgon2idPasswordHasher expected nil adapter on error, got %v", adapter)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("NewArgon2idPasswordHasher got unexpected error: %v", err)
+			}
+			if adapter == nil {
+				t.Fatal("NewArgon2idPasswordHasher returned nil adapter without error")
+			}
+		})
+	}
+}
+
 func TestArgon2idPasswordHasher_hash(t *testing.T) {
 	sharedHasher := passwords.NewHasher()
 
 	tests := map[string]struct {
-		givenHasher      *passwords.Hasher
 		givenPassword    string
 		givenCanceledCtx bool
 		wantErr          bool
 		wantErrKind      error
 	}{
-		"valid_password_with_injected_hasher": {
-			givenHasher:      sharedHasher,
+		"valid_alphabetic_password": {
 			givenPassword:    "password",
 			givenCanceledCtx: false,
 			wantErr:          false,
 		},
-		"valid_password_with_nil_default_hasher": {
-			givenHasher:      nil,
-			givenPassword:    "password",
+		"valid_mixed_character_password": {
+			givenPassword:    "$$%%$abcd$efgh$%%%",
 			givenCanceledCtx: false,
 			wantErr:          false,
 		},
 		"canceled_context_returns_context_canceled": {
-			givenHasher:      sharedHasher,
 			givenPassword:    "password",
 			givenCanceledCtx: true,
 			wantErr:          true,
@@ -43,7 +88,11 @@ func TestArgon2idPasswordHasher_hash(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Given
-			adapter := NewArgon2idPasswordHasher(tc.givenHasher)
+			adapter, err := NewArgon2idPasswordHasher(sharedHasher)
+			if err != nil {
+				t.Fatalf("NewArgon2idPasswordHasher got unexpected error: %v", err)
+			}
+
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			if tc.givenCanceledCtx {
