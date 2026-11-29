@@ -39,7 +39,8 @@ func TestDefaultParams_validate(t *testing.T) {
 }
 
 func TestDecodeHash(t *testing.T) {
-	validGenerated, err := HashPassword("password")
+	hasher := NewHasher()
+	validGenerated, err := hasher.HashPassword(t.Context(), "password")
 	if err != nil {
 		t.Fatalf("setup HashPassword got unexpected error: %v", err)
 	}
@@ -217,6 +218,7 @@ func TestDecodeHash(t *testing.T) {
 }
 
 func TestVerifyPassword_InvalidStoredHashes(t *testing.T) {
+	hasher := NewHasher()
 	b64Salt := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0xab}, 16))
 	b64Hash := base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{0xcd}, 32))
 
@@ -248,7 +250,7 @@ func TestVerifyPassword_InvalidStoredHashes(t *testing.T) {
 			encoded := tc.givenEncoded
 
 			// When
-			matched, err := VerifyPassword("password", encoded)
+			matched, err := hasher.VerifyPassword(t.Context(), "password", encoded)
 
 			// Then
 			if matched {
