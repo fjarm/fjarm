@@ -13,12 +13,12 @@ var ErrInvalidHashAlgorithmVersionFormat = fmt.Errorf("invalid hash algorithm ve
 // error and should result in connect.CodeInternal being returned to the client.
 var ErrInvalidHashFormat = fmt.Errorf("invalid hash format")
 
-// ErrInvalidMaxConcurrency is returned when configuring a Hasher with a non-positive concurrency limit (< 1).
-var ErrInvalidMaxConcurrency = fmt.Errorf("invalid max concurrency")
-
 // ErrInvalidHashParameters is returned when decoded Argon2id cost parameters, salt length, or key length fall outside
 // safe bounds. This is an unrecoverable error and should result in connect.CodeInternal being returned to the client.
 var ErrInvalidHashParameters = fmt.Errorf("invalid hash parameters")
+
+// ErrInvalidMaxConcurrency is returned when configuring a Hasher with a non-positive concurrency limit (< 1).
+var ErrInvalidMaxConcurrency = fmt.Errorf("invalid max concurrency")
 
 // ErrUnsupportedHashAlgorithm is returned when a hash is not using the Argon2ID algorithm. This is an unrecoverable
 // error and should result in connect.CodeInternal being returned to the client.
