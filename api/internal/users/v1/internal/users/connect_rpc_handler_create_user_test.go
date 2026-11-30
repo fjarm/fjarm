@@ -45,7 +45,7 @@ func TestMain(m *testing.M) {
 	validator = v
 
 	cache := remote.NewFakeRedisCache()
-	repo := newUserStore()
+	repo := NewInMemoryUserStore()
 	idemStore := newFakeRedisIdempotencyKeyStore(cache)
 	distLocker := newFakeRedisDistributedLocker(cache)
 	dom := NewUserUseCase(logger, idemStore, distLocker, repo, newFakePasswordHasher())
@@ -64,7 +64,7 @@ func TestMain(m *testing.M) {
 func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) *httptest.Server {
 	t.Helper()
 	cache := remote.NewFakeRedisCache()
-	repo := newUserStore()
+	repo := NewInMemoryUserStore()
 	idemStore := newFakeRedisIdempotencyKeyStore(cache)
 	distLocker := newFakeRedisDistributedLocker(cache)
 	dom := NewUserUseCase(logger, idemStore, distLocker, repo, pwdHasher)

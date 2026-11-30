@@ -110,7 +110,7 @@ func TestUserUseCase_createUser(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Given
 			cache := remote.NewFakeRedisCache()
-			repo := newUserStore()
+			repo := NewInMemoryUserStore()
 			idemStore := newFakeRedisIdempotencyKeyStore(cache)
 			distLocker := newFakeRedisDistributedLocker(cache)
 			pwdHasher := &fakePasswordHasher{err: tc.hashErr}
