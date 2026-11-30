@@ -45,7 +45,7 @@ func TestFakeRedisIdempotencyKeyStore_isDuplicate(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cache := remote.NewFakeRedisCache()
-			store := newFakeRedisIdempotencyKeyStore(cache)
+			store := NewFakeRedisIdempotencyKeyStore(cache)
 			ctx := context.Background()
 
 			if tc.shouldExist {
@@ -90,7 +90,7 @@ func TestFakeRedisIdempotencyKeyStore_saveResult(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cache := remote.NewFakeRedisCache()
-			store := newFakeRedisIdempotencyKeyStore(cache)
+			store := NewFakeRedisIdempotencyKeyStore(cache)
 			ctx := context.Background()
 
 			err := store.saveResult(ctx, tc.key)

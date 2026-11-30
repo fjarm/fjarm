@@ -46,7 +46,7 @@ func TestMain(m *testing.M) {
 
 	cache := remote.NewFakeRedisCache()
 	repo := NewInMemoryUserStore()
-	idemStore := newFakeRedisIdempotencyKeyStore(cache)
+	idemStore := NewFakeRedisIdempotencyKeyStore(cache)
 	distLocker := NewFakeRedisDistributedLocker(cache)
 	dom := NewUserUseCase(logger, idemStore, distLocker, repo, newFakePasswordHasher())
 	connectRPCHandler := NewConnectRPCHandler(logger, dom, validator)
@@ -65,7 +65,7 @@ func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) 
 	t.Helper()
 	cache := remote.NewFakeRedisCache()
 	repo := NewInMemoryUserStore()
-	idemStore := newFakeRedisIdempotencyKeyStore(cache)
+	idemStore := NewFakeRedisIdempotencyKeyStore(cache)
 	distLocker := NewFakeRedisDistributedLocker(cache)
 	dom := NewUserUseCase(logger, idemStore, distLocker, repo, pwdHasher)
 

@@ -11,18 +11,18 @@ import (
 
 const idempotencyKeyTTL = 24 * time.Hour // Long-lived to ensure business idempotency
 
-// fakeRedisIdempotencyKeyStore implements IdempotencyKeyStore backed by a FakeRedisCache.
-type fakeRedisIdempotencyKeyStore struct {
+// FakeRedisIdempotencyKeyStore implements IdempotencyKeyStore backed by a FakeRedisCache.
+type FakeRedisIdempotencyKeyStore struct {
 	cache *remote.FakeRedisCache
 }
 
-func newFakeRedisIdempotencyKeyStore(cache *remote.FakeRedisCache) *fakeRedisIdempotencyKeyStore {
-	return &fakeRedisIdempotencyKeyStore{
+func NewFakeRedisIdempotencyKeyStore(cache *remote.FakeRedisCache) *FakeRedisIdempotencyKeyStore {
+	return &FakeRedisIdempotencyKeyStore{
 		cache: cache,
 	}
 }
 
-func (s *fakeRedisIdempotencyKeyStore) isDuplicate(ctx context.Context, key string) (bool, error) {
+func (s *FakeRedisIdempotencyKeyStore) isDuplicate(ctx context.Context, key string) (bool, error) {
 	_, err := s.cache.Get(ctx, key)
 	if err == nil {
 		return true, nil
@@ -33,6 +33,6 @@ func (s *fakeRedisIdempotencyKeyStore) isDuplicate(ctx context.Context, key stri
 	return false, err
 }
 
-func (s *fakeRedisIdempotencyKeyStore) saveResult(ctx context.Context, key string) error {
+func (s *FakeRedisIdempotencyKeyStore) saveResult(ctx context.Context, key string) error {
 	return s.cache.Set(ctx, key, []byte{}, idempotencyKeyTTL)
 }
