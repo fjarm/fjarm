@@ -11,18 +11,18 @@ import (
 
 const idempotencyLockTTL = 30 * time.Second // Short-lived to coordinate concurrent requests
 
-// fakeRedisDistributedLocker implements DistributedLocker backed by a FakeRedisCache.
-type fakeRedisDistributedLocker struct {
+// FakeRedisDistributedLocker implements DistributedLocker backed by a FakeRedisCache.
+type FakeRedisDistributedLocker struct {
 	locker *remote.FakeRedisCache
 }
 
-func newFakeRedisDistributedLocker(locker *remote.FakeRedisCache) *fakeRedisDistributedLocker {
-	return &fakeRedisDistributedLocker{
+func NewFakeRedisDistributedLocker(locker *remote.FakeRedisCache) *FakeRedisDistributedLocker {
+	return &FakeRedisDistributedLocker{
 		locker: locker,
 	}
 }
 
-func (l *fakeRedisDistributedLocker) lock(ctx context.Context, key string) (string, error) {
+func (l *FakeRedisDistributedLocker) lock(ctx context.Context, key string) (string, error) {
 	val, err := l.locker.AcquireLock(ctx, key, idempotencyLockTTL)
 	if errors.Is(err, cache.ErrKeyExists) {
 		return "", ErrLockAlreadyHeld
@@ -30,10 +30,10 @@ func (l *fakeRedisDistributedLocker) lock(ctx context.Context, key string) (stri
 	return val, err
 }
 
-func (l *fakeRedisDistributedLocker) unlock(ctx context.Context, key string, value string) error {
+func (l *FakeRedisDistributedLocker) unlock(ctx context.Context, key string, value string) error {
 	return l.locker.SafeReleaseLock(ctx, key, value)
 }
 
-func (l *fakeRedisDistributedLocker) verifyLockAcquired(ctx context.Context, lockKey string, lockVal string) (bool, error) {
+func (l *FakeRedisDistributedLocker) verifyLockAcquired(ctx context.Context, lockKey string, lockVal string) (bool, error) {
 	return l.locker.VerifyLock(ctx, lockKey, lockVal)
 }

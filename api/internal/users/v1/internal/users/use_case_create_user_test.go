@@ -112,7 +112,7 @@ func TestUserUseCase_createUser(t *testing.T) {
 			cache := remote.NewFakeRedisCache()
 			repo := NewInMemoryUserStore()
 			idemStore := newFakeRedisIdempotencyKeyStore(cache)
-			distLocker := newFakeRedisDistributedLocker(cache)
+			distLocker := NewFakeRedisDistributedLocker(cache)
 			pwdHasher := &fakePasswordHasher{err: tc.hashErr}
 			uc := NewUserUseCase(logger, idemStore, distLocker, repo, pwdHasher)
 
