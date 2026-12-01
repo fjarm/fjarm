@@ -15,123 +15,195 @@ import (
 func TestUserUseCase_createUser(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
+	type createUserStep struct {
+		idemKey  string
+		email    string
+		password string
+		wantErr  bool
+		wantKind error
+	}
+
 	tests := map[string]struct {
-		idemKeys  []string
-		emails    []string
-		passwords []string
-		hashErr   error
-		errs      []bool
-		kind      []error
+		steps   []createUserStep
+		hashErr error
 	}{
 		"validation_one_valid_user": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{"foo1@bar.com"},
-			passwords: []string{"password"},
-			errs:      []bool{false},
-			kind:      []error{nil},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo1@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+			},
 		},
 		"validation_one_nil_user": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{""},
-			passwords: []string{""},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "",
+					password: "",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"validation_one_no_password_user": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{"foo1@bar.com"},
-			passwords: []string{""},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo1@bar.com",
+					password: "",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"validation_one_no_idempotency_key_request": {
-			idemKeys:  []string{""},
-			emails:    []string{"foo1@bar.com"},
-			passwords: []string{"password"},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "",
+					email:    "foo1@bar.com",
+					password: "password",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"validation_one_invalid_idempotency_key_request": {
-			idemKeys:  []string{"not-a-uuid"},
-			emails:    []string{"foo1@bar.com"},
-			passwords: []string{"password"},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "not-a-uuid",
+					email:    "foo1@bar.com",
+					password: "password",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"validation_one_no_email_user": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{""},
-			passwords: []string{"password"},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "",
+					password: "password",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"validation_one_invalid_email_user": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{"not-an-email"},
-			passwords: []string{"password"},
-			errs:      []bool{true},
-			kind:      []error{ErrInvalidArgument},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "not-an-email",
+					password: "password",
+					wantErr:  true,
+					wantKind: ErrInvalidArgument,
+				},
+			},
 		},
 		"idempotency_two_distinct_valid_users": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999", "123e4567-e89b-12d3-a456-426614174888"},
-			emails:    []string{"foo1@bar.com", "foo@bar.com"},
-			passwords: []string{"password", "password"},
-			errs:      []bool{false, false},
-			kind:      []error{nil, nil},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo1@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174888",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+			},
 		},
 		"idempotency_two_identical_email_users": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999", "123e4567-e89b-12d3-a456-426614174888"},
-			emails:    []string{"foo@bar.com", "foo@bar.com"},
-			passwords: []string{"password", "password"},
-			errs:      []bool{false, false},
-			kind:      []error{nil, nil},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174888",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+			},
 		},
 		"idempotency_retry_identical_email_user_with_same_idempotency_key": {
-			idemKeys: []string{
-				"123e4567-e89b-12d3-a456-426614174999",
-				"123e4567-e89b-12d3-a456-426614174888",
-				"123e4567-e89b-12d3-a456-426614174888",
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174888",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174888",
+					email:    "foo@bar.com",
+					password: "password",
+					wantErr:  false,
+					wantKind: nil,
+				},
 			},
-			emails:    []string{"foo@bar.com", "foo@bar.com", "foo@bar.com"},
-			passwords: []string{"password", "password", "password"},
-			errs:      []bool{false, false, false},
-			kind:      []error{nil, nil, nil},
 		},
 		"hashing_failure_returns_operation_failed": {
-			idemKeys:  []string{"123e4567-e89b-12d3-a456-426614174999"},
-			emails:    []string{"foo1@bar.com"},
-			passwords: []string{"password"},
-			hashErr:   ErrAuthenticationIssue,
-			errs:      []bool{true},
-			kind:      []error{ErrOperationFailed},
+			steps: []createUserStep{
+				{
+					idemKey:  "123e4567-e89b-12d3-a456-426614174999",
+					email:    "foo1@bar.com",
+					password: "password",
+					wantErr:  true,
+					wantKind: ErrOperationFailed,
+				},
+			},
+			hashErr: ErrAuthenticationIssue,
 		},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			// Given
 			cache := remote.NewFakeRedisCache()
-			repo := newUserStore()
-			idemStore := newFakeRedisIdempotencyKeyStore(cache)
-			distLocker := newFakeRedisDistributedLocker(cache)
+			repo := NewInMemoryUserStore()
+			idemStore := NewFakeRedisIdempotencyKeyStore(cache)
+			distLocker := NewFakeRedisDistributedLocker(cache)
 			pwdHasher := &fakePasswordHasher{err: tc.hashErr}
 			uc := NewUserUseCase(logger, idemStore, distLocker, repo, pwdHasher)
 
-			for i := range tc.idemKeys {
+			for _, step := range tc.steps {
 				// When
-				err := uc.createUser(context.Background(), tc.idemKeys[i], tc.emails[i], tc.passwords[i])
+				err := uc.createUser(context.Background(), step.idemKey, step.email, step.password)
 
 				// Then
-				if err != nil && !tc.errs[i] {
+				if err != nil && !step.wantErr {
 					t.Errorf("createUser got an unexpected error: %v", err)
 				}
-				if err == nil && tc.errs[i] {
+				if err == nil && step.wantErr {
 					t.Errorf("createUser expected an error but got nil")
 				}
-				if !errors.Is(err, tc.kind[i]) {
+				if !errors.Is(err, step.wantKind) {
 					t.Errorf("createUser got an unexpected error type: %v", err)
 				}
-				if !tc.errs[i] {
-					idempotencyKey := fmt.Sprintf("%s:%s", createUserCacheKey, tc.idemKeys[i])
+				if !step.wantErr {
+					idempotencyKey := fmt.Sprintf("%s:%s", createUserCacheKey, step.idemKey)
 					dup, dupErr := idemStore.isDuplicate(context.Background(), idempotencyKey)
 					if dupErr != nil {
 						t.Errorf("isDuplicate got an unexpected error: %v", dupErr)
@@ -143,10 +215,10 @@ func TestUserUseCase_createUser(t *testing.T) {
 					repo.mu.RLock()
 					userCount := len(repo.users)
 					for _, storedUser := range repo.users {
-						if storedUser.Password == tc.passwords[i] {
+						if storedUser.Password == step.password {
 							t.Errorf("createUser stored plaintext password %q; expected hashed output", storedUser.Password)
 						}
-						wantHash := fmt.Sprintf("fake_hashed:%s", tc.passwords[i])
+						wantHash := fmt.Sprintf("fake_hashed:%s", step.password)
 						if storedUser.Password != wantHash {
 							t.Errorf("createUser stored password = %q, want %q", storedUser.Password, wantHash)
 						}
@@ -163,8 +235,8 @@ func TestUserUseCase_createUser(t *testing.T) {
 						t.Errorf("createUser persisted %d users on error, want 0", userCount)
 					}
 
-					if strings.TrimSpace(tc.idemKeys[i]) != "" && !strings.Contains(tc.idemKeys[i], " ") {
-						idempotencyKey := fmt.Sprintf("%s:%s", createUserCacheKey, tc.idemKeys[i])
+					if strings.TrimSpace(step.idemKey) != "" && !strings.Contains(step.idemKey, " ") {
+						idempotencyKey := fmt.Sprintf("%s:%s", createUserCacheKey, step.idemKey)
 						dup, dupErr := idemStore.isDuplicate(context.Background(), idempotencyKey)
 						if dupErr != nil {
 							t.Errorf("isDuplicate got an unexpected error: %v", dupErr)
@@ -173,7 +245,7 @@ func TestUserUseCase_createUser(t *testing.T) {
 							t.Errorf("createUser cached idempotency key %q despite error", idempotencyKey)
 						}
 
-						lockKey := fmt.Sprintf("%s:%s", createUserLockKey, tc.idemKeys[i])
+						lockKey := fmt.Sprintf("%s:%s", createUserLockKey, step.idemKey)
 						lockVal, lockErr := distLocker.lock(context.Background(), lockKey)
 						if lockErr != nil {
 							t.Errorf("distLocker.lock failed after createUser error (lock was not released): %v", lockErr)

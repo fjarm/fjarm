@@ -42,7 +42,7 @@ func TestFakeRedisDistributedLocker_lock(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cacheInst := remote.NewFakeRedisCache()
-			locker := newFakeRedisDistributedLocker(cacheInst)
+			locker := NewFakeRedisDistributedLocker(cacheInst)
 			ctx := context.Background()
 
 			if tc.setupKey != "" {
@@ -114,7 +114,7 @@ func TestFakeRedisDistributedLocker_verifyLockAcquired(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cacheInst := remote.NewFakeRedisCache()
-			locker := newFakeRedisDistributedLocker(cacheInst)
+			locker := NewFakeRedisDistributedLocker(cacheInst)
 			ctx := context.Background()
 
 			var lockVal string
@@ -189,7 +189,7 @@ func TestFakeRedisDistributedLocker_unlock(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			cacheInst := remote.NewFakeRedisCache()
-			locker := newFakeRedisDistributedLocker(cacheInst)
+			locker := NewFakeRedisDistributedLocker(cacheInst)
 			ctx := context.Background()
 
 			var lockVal string

@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -18,19 +18,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/fjarm/fjarm/api/internal/cache/v1/pkg/remote"
-	"github.com/fjarm/fjarm/api/internal/logkeys"
 )
 
-var (
-	srv       *httptest.Server = nil
-	buf       bytes.Buffer
-	validator protovalidate.Validator
-)
-
-func TestMain(m *testing.M) {
-	logger := slog.New(slog.NewTextHandler(&buf, nil))
-
-	v, err := protovalidate.New(
+func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) *httptest.Server {
+	t.Helper()
+	validator, err := protovalidate.New(
 		protovalidate.WithDisableLazy(),
 		protovalidate.WithFailFast(),
 		protovalidate.WithMessages(
@@ -39,34 +31,13 @@ func TestMain(m *testing.M) {
 		),
 	)
 	if err != nil {
-		logger.Error("failed to create message validator", slog.Any(logkeys.Err, err))
-		os.Exit(1)
+		t.Fatalf("failed to create message validator: %v", err)
 	}
-	validator = v
 
 	cache := remote.NewFakeRedisCache()
-	repo := newUserStore()
-	idemStore := newFakeRedisIdempotencyKeyStore(cache)
-	distLocker := newFakeRedisDistributedLocker(cache)
-	dom := NewUserUseCase(logger, idemStore, distLocker, repo, newFakePasswordHasher())
-	connectRPCHandler := NewConnectRPCHandler(logger, dom, validator)
-	path, handler := usersv1connect.NewUserServiceHandler(connectRPCHandler)
-
-	mux := http.NewServeMux()
-	mux.Handle(path, handler)
-
-	srv = httptest.NewServer(mux)
-	defer srv.Close()
-
-	os.Exit(m.Run())
-}
-
-func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) *httptest.Server {
-	t.Helper()
-	cache := remote.NewFakeRedisCache()
-	repo := newUserStore()
-	idemStore := newFakeRedisIdempotencyKeyStore(cache)
-	distLocker := newFakeRedisDistributedLocker(cache)
+	repo := NewInMemoryUserStore()
+	idemStore := NewFakeRedisIdempotencyKeyStore(cache)
+	distLocker := NewFakeRedisDistributedLocker(cache)
 	dom := NewUserUseCase(logger, idemStore, distLocker, repo, pwdHasher)
 
 	path, handler := usersv1connect.NewUserServiceHandler(NewConnectRPCHandler(logger, dom, validator))
@@ -261,7 +232,9 @@ func TestConnectRPCHandler_CreateUser_gRPCClient(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			client := usersv1connect.NewUserServiceClient(http.DefaultClient, srv.URL, connect.WithGRPC())
+			logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+			testSrv := newTestServer(t, logger, newFakePasswordHasher())
+			client := usersv1connect.NewUserServiceClient(testSrv.Client(), testSrv.URL, connect.WithGRPC())
 
 			for index, req := range tc.reqs {
 				_, err := client.CreateUser(context.Background(), req)
@@ -346,8 +319,10 @@ func TestConnectRPCHandler_CreateUser_LogOutput(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			buf.Reset()
-			client := usersv1connect.NewUserServiceClient(http.DefaultClient, srv.URL, connect.WithGRPC())
+			var logBuf bytes.Buffer
+			logger := slog.New(slog.NewTextHandler(&logBuf, nil))
+			testSrv := newTestServer(t, logger, newFakePasswordHasher())
+			client := usersv1connect.NewUserServiceClient(testSrv.Client(), testSrv.URL, connect.WithGRPC())
 
 			for index, req := range tc.reqs {
 				_, err := client.CreateUser(context.Background(), req)
@@ -359,7 +334,7 @@ func TestConnectRPCHandler_CreateUser_LogOutput(t *testing.T) {
 				}
 			}
 
-			actual := buf.String()
+			actual := logBuf.String()
 			for _, exp := range tc.expected {
 				if !strings.Contains(actual, exp) {
 					t.Errorf("CreateUser log output got: %v, want: %v", actual, tc.expected)
