@@ -11,11 +11,15 @@ import (
 
 const idempotencyKeyTTL = 24 * time.Hour // Long-lived to ensure business idempotency
 
+// Compile-time check ensuring FakeRedisIdempotencyKeyStore satisfies IdempotencyKeyStore.
+var _ IdempotencyKeyStore = (*FakeRedisIdempotencyKeyStore)(nil)
+
 // FakeRedisIdempotencyKeyStore implements IdempotencyKeyStore backed by a FakeRedisCache.
 type FakeRedisIdempotencyKeyStore struct {
 	cache *remote.FakeRedisCache
 }
 
+// NewFakeRedisIdempotencyKeyStore creates a FakeRedisIdempotencyKeyStore backed by the supplied FakeRedisCache.
 func NewFakeRedisIdempotencyKeyStore(cache *remote.FakeRedisCache) *FakeRedisIdempotencyKeyStore {
 	return &FakeRedisIdempotencyKeyStore{
 		cache: cache,

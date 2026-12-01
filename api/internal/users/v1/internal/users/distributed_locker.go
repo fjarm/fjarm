@@ -11,11 +11,15 @@ import (
 
 const idempotencyLockTTL = 30 * time.Second // Short-lived to coordinate concurrent requests
 
+// Compile-time check ensuring FakeRedisDistributedLocker satisfies DistributedLocker.
+var _ DistributedLocker = (*FakeRedisDistributedLocker)(nil)
+
 // FakeRedisDistributedLocker implements DistributedLocker backed by a FakeRedisCache.
 type FakeRedisDistributedLocker struct {
 	locker *remote.FakeRedisCache
 }
 
+// NewFakeRedisDistributedLocker creates a FakeRedisDistributedLocker backed by the supplied FakeRedisCache.
 func NewFakeRedisDistributedLocker(locker *remote.FakeRedisCache) *FakeRedisDistributedLocker {
 	return &FakeRedisDistributedLocker{
 		locker: locker,

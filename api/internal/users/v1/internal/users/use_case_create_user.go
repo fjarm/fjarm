@@ -24,31 +24,35 @@ const (
 	createUserLockKey  = "userservice:create:lock:user"
 )
 
-// UserRepository orchestrates persisting a User entity to durable storage like a SQL database.
+// UserRepository is a sealed interface that orchestrates persisting a User entity to durable storage like a SQL database.
 type UserRepository interface {
 	create(ctx context.Context, user *User) error
 }
 
-// IdempotencyKeyStore is a data store that contains idempotency keys. The interface can be used to verify if an
-// idempotency key already exists - i.e. a request has already been served/handled. The interface can also be used to
-// create an entry in the underlying data store - i.e. cache a newly handled request's response.
+// IdempotencyKeyStore is a sealed interface for a data store that contains idempotency keys. The interface can be used
+// to verify if an idempotency key already exists - i.e. a request has already been served/handled. The interface can
+// also be used to create an entry in the underlying data store - i.e. cache a newly handled request's response.
 type IdempotencyKeyStore interface {
 	isDuplicate(ctx context.Context, key string) (bool, error)
 	saveResult(ctx context.Context, key string) error
 }
 
-// DistributedLocker handles distributed mutual exclusion for user resources. It can be used to verify that an instance
-// of a users is the sole instance responsible for a particular request.
+// DistributedLocker is a sealed interface that handles distributed mutual exclusion for user resources. It can be used
+// to verify that an instance of the users service is the sole instance responsible for a particular request.
 type DistributedLocker interface {
 	lock(ctx context.Context, key string) (string, error)
 	unlock(ctx context.Context, key string, value string) error
-	verifyLockAcquired(cxt context.Context, lockKey string, lockVal string) (bool, error)
+	verifyLockAcquired(ctx context.Context, lockKey string, lockVal string) (bool, error)
 }
 
-// PasswordHasher hashes plain-text user credentials into an encoded representation suitable for durable storage.
+// PasswordHasher is a sealed interface that hashes plain-text user credentials into an encoded representation suitable
+// for durable storage.
 type PasswordHasher interface {
 	hash(ctx context.Context, password string) (string, error)
 }
+
+// Compile-time check ensuring UserUseCase satisfies UserCreator.
+var _ UserCreator = (*UserUseCase)(nil)
 
 // UserUseCase orchestrates business logic for user-related operations like creating a user, reading a user, updating a
 // user, and deleting a user.
