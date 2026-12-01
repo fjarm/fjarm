@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -19,13 +18,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/fjarm/fjarm/api/internal/cache/v1/pkg/remote"
-	"github.com/fjarm/fjarm/api/internal/logkeys"
 )
 
-var validator protovalidate.Validator
-
-func TestMain(m *testing.M) {
-	v, err := protovalidate.New(
+func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) *httptest.Server {
+	t.Helper()
+	validator, err := protovalidate.New(
 		protovalidate.WithDisableLazy(),
 		protovalidate.WithFailFast(),
 		protovalidate.WithMessages(
@@ -34,16 +31,9 @@ func TestMain(m *testing.M) {
 		),
 	)
 	if err != nil {
-		slog.Error("failed to create message validator", slog.Any(logkeys.Err, err))
-		os.Exit(1)
+		t.Fatalf("failed to create message validator: %v", err)
 	}
-	validator = v
 
-	os.Exit(m.Run())
-}
-
-func newTestServer(t *testing.T, logger *slog.Logger, pwdHasher PasswordHasher) *httptest.Server {
-	t.Helper()
 	cache := remote.NewFakeRedisCache()
 	repo := NewInMemoryUserStore()
 	idemStore := NewFakeRedisIdempotencyKeyStore(cache)
