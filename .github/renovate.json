@@ -3,9 +3,8 @@
   "extends": [
     "config:recommended"
   ],
-  "timezone": "UTC",
   "schedule": [
-    "* * * * 4"
+    "at any time"
   ],
   "semanticCommits": "enabled",
   "prConcurrentLimit": 20,
