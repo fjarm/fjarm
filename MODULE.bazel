@@ -11,8 +11,8 @@ bazel_dep(name = "tar.bzl", version = "0.10.8")
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 
-# Download an SDK for the host OS & architecture as well as common remote execution platforms.
-go_sdk.download(version = "1.26.0")
+# Download an SDK matching the Go version declared in go.mod for host & remote execution platforms.
+go_sdk.from_file(go_mod = "//:go.mod")
 
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
 go_deps.from_file(go_mod = "go.mod")
@@ -37,14 +37,16 @@ oci.pull(
     platforms = [
         "linux/arm64/v8",
     ],
+    tag = "latest",
 )
 oci.pull(
     name = "redis_alpine_latest",
     digest = "sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952",
-    image = "docker.io/library/redis:7.4.2-alpine3.21",
+    image = "docker.io/library/redis",
     platforms = [
         "linux/arm64/v8",
     ],
+    tag = "7.4.2-alpine3.21",
 )
 use_repo(
     oci,

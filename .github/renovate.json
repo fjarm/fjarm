@@ -1,0 +1,197 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "timezone": "UTC",
+  "schedule": [
+    "* * * * 4"
+  ],
+  "semanticCommits": "enabled",
+  "prConcurrentLimit": 20,
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": [
+      "security"
+    ]
+  },
+  "enabledManagers": [
+    "bazel-module",
+    "bazelisk",
+    "github-actions",
+    "gomod",
+    "gradle",
+    "gradle-wrapper"
+  ],
+  "packageRules": [
+    {
+      "description": "Pin digests on MODULE.bazel oci.pull container images without rewriting GitHub Actions tags to SHAs",
+      "matchManagers": [
+        "bazel-module"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "GitHub Actions updates use ci(deps)",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Go module updates synced with Bzlmod go_deps and Gazelle BUILD files",
+      "matchManagers": [
+        "gomod"
+      ],
+      "postUpgradeTasks": {
+        "installTools": {
+          "golang": {},
+          "bazelisk": {}
+        },
+        "commands": [
+          "bazel mod tidy",
+          "bazel run //:gazelle"
+        ],
+        "fileFilters": [
+          "MODULE.bazel",
+          "MODULE.bazel.lock",
+          "**/BUILD.bazel"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "Upgrade Go version directive in go.mod (driving rules_go go_sdk.from_file) and sync MODULE.bazel.lock",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "rangeStrategy": "bump",
+      "postUpgradeTasks": {
+        "installTools": {
+          "golang": {},
+          "bazelisk": {}
+        },
+        "commands": [
+          "bazel mod tidy"
+        ],
+        "fileFilters": [
+          "MODULE.bazel.lock"
+        ],
+        "executionMode": "branch"
+      }
+    },
+    {
+      "description": "Group Kotlin plugins (kotlin, parcelize, jvm, compose-compiler) and KSP together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "org.jetbrains.kotlin{.,/}**",
+        "com.google.devtools.ksp{.,/}**"
+      ],
+      "groupName": "Kotlin and KSP"
+    },
+    {
+      "description": "Group Android Gradle Plugin artifacts and plugins together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "com.android.tools.build{/,}**",
+        "com.android.application{/,}**",
+        "com.android.library{/,}**"
+      ],
+      "groupName": "Android Gradle Plugin"
+    },
+    {
+      "description": "Group Dagger and Hilt runtime, compilers, testing, and Gradle plugin together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "com.google.dagger{.,/}**"
+      ],
+      "groupName": "Dagger Hilt"
+    },
+    {
+      "description": "Group Kotlinx Coroutines runtime and test libraries together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "org.jetbrains.kotlinx:kotlinx-coroutines{-,}**"
+      ],
+      "groupName": "Kotlinx Coroutines"
+    },
+    {
+      "description": "Group AndroidX Navigation3 and Lifecycle ViewModel Navigation3 together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "androidx.navigation3{/,}**",
+        "androidx.lifecycle:lifecycle-viewmodel-navigation3"
+      ],
+      "groupName": "AndroidX Navigation3"
+    },
+    {
+      "description": "Group ConnectRPC Kotlin libraries together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "com.connectrpc{/,}**"
+      ],
+      "groupName": "ConnectRPC Kotlin"
+    },
+    {
+      "description": "Group Fjarm Buf-generated Kotlin SDKs together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "build.buf.gen:fjarm_fjarm_*"
+      ],
+      "groupName": "Fjarm Buf Kotlin SDKs"
+    },
+    {
+      "description": "Group Fjarm Buf-generated Go SDKs together",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "buf.build/gen/go/fjarm/fjarm/**"
+      ],
+      "groupName": "Fjarm Buf Go SDKs"
+    },
+    {
+      "description": "Group Roborazzi library and Gradle plugins together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "io.github.takahirom.roborazzi{.,/}**"
+      ],
+      "groupName": "Roborazzi"
+    },
+    {
+      "description": "Group AndroidX Test libraries together",
+      "matchManagers": [
+        "gradle"
+      ],
+      "matchPackageNames": [
+        "androidx.test{.,/}**"
+      ],
+      "groupName": "AndroidX Test"
+    }
+  ]
+}
