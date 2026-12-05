@@ -3,6 +3,7 @@ name: Renovate
 permissions: {}
 
 on:
+  workflow_dispatch:
   schedule:
     # Runs every Thursday at 09:00 UTC (matching the Dependabot schedule)
     - cron: '0 9 * * 4'
