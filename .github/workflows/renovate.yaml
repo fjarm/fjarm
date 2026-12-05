@@ -1,0 +1,111 @@
+name: Renovate
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Runs every Thursday at 09:00 UTC (matching the Dependabot schedule)
+    - cron: '0 9 * * 4'
+
+concurrency:
+  group: renovate-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    if: github.repository == 'fjarm/fjarm' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RENOVATE_CACHE_ROOT: /tmp/renovate/cache
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Restore Renovate and Bazel caches
+        id: cache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            /tmp/renovate/cache/renovate
+            /tmp/renovate/cache/containerbase
+            /tmp/renovate/cache/bazelisk
+            /tmp/renovate/cache/bazel-repo
+            /tmp/renovate/cache/bazel-disk
+          key: renovate-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            renovate-v1-${{ runner.os }}-
+
+      - name: Prepare isolated cache directories and Bazel cache config
+        run: |
+          mkdir -p \
+            "${RENOVATE_CACHE_ROOT}/renovate" \
+            "${RENOVATE_CACHE_ROOT}/containerbase" \
+            "${RENOVATE_CACHE_ROOT}/bazelisk" \
+            "${RENOVATE_CACHE_ROOT}/bazel-repo" \
+            "${RENOVATE_CACHE_ROOT}/bazel-disk" \
+            /tmp/renovate/repos
+          cat <<'EOF' > /tmp/renovate/bazelrc
+          common --repository_cache=/tmp/renovate/cache/bazel-repo
+          common --disk_cache=/tmp/renovate/cache/bazel-disk
+          EOF
+          sudo chown -R 12021:0 /tmp/renovate
+
+      - name: Generate short-lived GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_PRIVATE_KEY }}
+
+      - name: Run self-hosted Renovate
+        uses: renovatebot/github-action@v48.0.1
+        with:
+          configurationFile: .github/renovate-config.json
+          token: ${{ steps.app-token.outputs.token }}
+          docker-volumes: "/tmp:/tmp;/tmp/renovate/bazelrc:/etc/bazel.bazelrc:ro"
+          env-regex: "^(?:RENOVATE_\\w+|BAZELISK_HOME|LOG_LEVEL)$"
+        env:
+          BAZELISK_HOME: /tmp/renovate/cache/bazelisk
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+
+      - name: Sanitize cache and assert zero credentials before saving
+        if: success()
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" "${RENOVATE_CACHE_ROOT}"
+          find "${RENOVATE_CACHE_ROOT}" -type f \( \
+            -name ".netrc" -o \
+            -name ".git-credentials" -o \
+            -name "*credential*" -o \
+            -name "*.pem" -o \
+            -name "*.key" -o \
+            -name "*.token" -o \
+            -name "config.json" \
+          \) -delete
+          if grep -r -I -q -F -- "${APP_TOKEN}" "${RENOVATE_CACHE_ROOT}"; then
+            echo "::error::Refusing to save cache: installation token detected in cache directory."
+            exit 1
+          fi
+          if grep -r -I -q -E "x-access-token:|AUTHORIZATION:" "${RENOVATE_CACHE_ROOT}"; then
+            echo "::error::Refusing to save cache: authorization header/token pattern detected in cache directory."
+            exit 1
+          fi
+
+      - name: Save credential-free Renovate and Bazel caches
+        if: success()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            /tmp/renovate/cache/renovate
+            /tmp/renovate/cache/containerbase
+            /tmp/renovate/cache/bazelisk
+            /tmp/renovate/cache/bazel-repo
+            /tmp/renovate/cache/bazel-disk
+          key: renovate-v1-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
