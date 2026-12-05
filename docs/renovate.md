@@ -36,7 +36,7 @@ installation tokens via `actions/create-github-app-token`.
    * **Metadata**: Read-only
 2. Install the GitHub App exclusively on `fjarm/fjarm`.
 3. Configure two repository Actions secrets under **Settings → Secrets and variables → Actions**:
-   * `RENOVATE_APP_ID`: The GitHub App ID.
+   * `RENOVATE_APP_CLIENT_ID`: The GitHub App Client ID.
    * `RENOVATE_PRIVATE_KEY`: The generated `.pem` private key contents.
 
 ## Security & Credential-Free Caching
