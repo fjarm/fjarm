@@ -18,6 +18,17 @@ pure JSON configuration files:
 
 Both JSON files declare official `"$schema"` URLs so VS Code validates them automatically in the **Problems** panel.
 
+### JDK 21 LTS Pinning
+
+Automated `java-jdk` updates in `.github/workflows/*.yaml` (`actions/setup-java`) are intentionally disabled in
+[renovate.json](../.github/renovate.json) so CI stays pinned to **JDK 21 LTS**. This keeps CI in sync with
+[SdkConfig.kt](../build-logic/convention/src/main/kotlin/SdkConfig.kt) (`jDKVersion = 21`,
+`JavaVersion.VERSION_21`) and [KotlinConfig.kt](../build-logic/convention/src/main/kotlin/KotlinConfig.kt)
+(`jvmToolchain(21)` without a toolchain auto-download resolver in [settings.gradle.kts](../settings.gradle.kts)),
+Android's D8/R8/ART Java 21 bytecode target limit, and Android Studio's stable bundled JetBrains Runtime (JBR). See
+[android.md](./android.md#jdk-version-pinning) for additional details. Revisit this rule when Android Studio's stable
+bundled JBR and AGP move to a newer LTS JDK.
+
 ## GitHub App Setup & Secrets
 
 Because GitHub's default `GITHUB_TOKEN` cannot hold `workflows: write` permissions and suppresses `on: pull_request` CI

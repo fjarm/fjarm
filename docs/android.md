@@ -15,6 +15,14 @@ The project contains the following top-level Gradle modules:
 
 `:build-logic` is a special top-level Gradle module that contains convention plugins.
 
+## JDK Version Pinning
+
+Both local builds and CI workflows are intentionally pinned to **JDK 21 LTS**:
+
+* **Build configuration**: [SdkConfig.kt](../build-logic/convention/src/main/kotlin/SdkConfig.kt) defines `jDKVersion = 21` and `javaVersion = JavaVersion.VERSION_21`, and [KotlinConfig.kt](../build-logic/convention/src/main/kotlin/KotlinConfig.kt) configures `jvmToolchain(21)` without a toolchain auto-download resolver in [settings.gradle.kts](../settings.gradle.kts).
+* **Daemon JDK vs. Android bytecode target**: While newer Gradle/Kotlin/AGP releases can run the Gradle daemon on a newer JDK (such as JDK 25), Android's D8/R8 dexer and ART runtime target up to Java 21 bytecode. Keeping the daemon and toolchain aligned on JDK 21 avoids toolchain resolution failures and daemon-vs-toolchain drift.
+* **Local and CI parity**: Stable Android Studio releases bundle a JDK 21 JetBrains Runtime (JBR), and GitHub Actions workflows (`actions/setup-java`) are pinned to JDK 21 to maintain parity across Gradle, Robolectric, and CodeQL. Automated `java-jdk` bumps are disabled in Renovate — see [renovate.md](./renovate.md#jdk-21-lts-pinning) for the policy and when to revisit.
+
 ## AGP and Gradle version compatibility
 
 The required AGP version for each Gradle version can be found [at this link](https://developer.android.com/build/releases/about-agp#updating-gradle).
