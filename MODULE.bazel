@@ -5,9 +5,7 @@ module(
 
 bazel_dep(name = "rules_go", version = "0.63.0")
 bazel_dep(name = "gazelle", version = "0.53.0")
-bazel_dep(name = "rules_oci", version = "2.3.0")
-bazel_dep(name = "bazel_lib", version = "3.7.1")
-bazel_dep(name = "tar.bzl", version = "0.10.8")
+bazel_dep(name = "rules_img", version = "0.3.28")
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk")
 
@@ -28,32 +26,29 @@ use_repo(
     "org_golang_x_crypto",
 )
 
-oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
-oci.pull(
+pull = use_repo_rule("@rules_img//img:pull.bzl", "pull")
+
+pull(
     name = "distroless_static",
     # SEE: https://console.cloud.google.com/artifacts/docker/distroless/us/gcr.io/static/sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
     digest = "sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a",
-    image = "gcr.io/distroless/static",
     platforms = [
         "linux/arm64/v8",
     ],
+    registry = "gcr.io",
+    repository = "distroless/static",
     tag = "latest",
 )
-oci.pull(
+
+pull(
     name = "redis_alpine_latest",
     digest = "sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952",
-    image = "docker.io/library/redis",
     platforms = [
         "linux/arm64/v8",
     ],
+    registry = "index.docker.io",
+    repository = "library/redis",
     tag = "7.4.2-alpine3.21",
-)
-use_repo(
-    oci,
-    "distroless_static",
-    "distroless_static_linux_arm64_v8",
-    "redis_alpine_latest",
-    "redis_alpine_latest_linux_arm64_v8",
 )
 
 go_deps.gazelle_override(

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       module:
-        description: 'Bazel module containing an oci_push target to build and push'
+        description: 'Bazel module containing an image_push target to build and push'
         required: true
         type: choice
         options:
@@ -47,6 +47,6 @@ jobs:
       - name: Test all targets under api
         run: |
           bazel test //api/...
-      - name: Run oci_push target
+      - name: Run image_push target
         run: |
           bazel run $(bazel query 'attr(name, ${{inputs.module}}_push, //...)') --config=release
