@@ -6,9 +6,12 @@ common --enable_bzlmod
 # This also allows us to register toolchains other than com_google_protobuf targets.
 common --incompatible_enable_proto_toolchain_resolution
 
-# SEE: https://github.com/bazel-contrib/bazel-lib/blob/0f5e1dcafd5a27b8ed6ba9805b6d3f59ab8307aa/docs/stamping.md
+# SEE: https://github.com/bazel-contrib/rules_img/blob/main/docs/templating.md
 # This tells Bazel how to interact with the version control system
 # Enable this with --config=release
 build:release --stamp --workspace_status_command=./scripts/bazel_stamp_vars.sh
+
+# Default image_load daemon to Podman (override with --@rules_img//img/settings:load_daemon=docker if using Docker)
+build --@rules_img//img/settings:load_daemon=podman
 
 test --build_tests_only

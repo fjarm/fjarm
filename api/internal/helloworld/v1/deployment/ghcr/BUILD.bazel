@@ -1,58 +1,49 @@
-load("@bazel_lib//lib:expand_template.bzl", "expand_template")
-load("@rules_oci//oci:defs.bzl", "oci_image", "oci_image_index", "oci_load", "oci_push")
-load("@tar.bzl", "mtree_spec", "tar")
+load("@rules_img//img:image.bzl", "image_manifest")
+load("@rules_img//img:layer.bzl", "image_layer")
+load("@rules_img//img:load.bzl", "image_load")
+load("@rules_img//img:push.bzl", "image_push")
 
-# Specify a Manual Tree so host-specific metadata like local User ID (UID) isn't captured - ensuring determinism.
-mtree_spec(
-    name = "helloworld_linux_arm64_mtree",
-    srcs = ["//api/internal/helloworld/v1/cmd/helloworld:helloworld_linux_arm64"],
-)
-
-# Put the cross compiled helloworld go_binary's into a tar layer.
-tar(
-    name = "helloworld_linux_arm64_tar",
-    srcs = ["//api/internal/helloworld/v1/cmd/helloworld:helloworld_linux_arm64"],
-    mtree = ":helloworld_linux_arm64_mtree",
+# Package the helloworld binary into a deterministic OCI layer.
+image_layer(
+    name = "helloworld_layer",
+    srcs = {
+        "/helloworld": "//api/internal/helloworld/v1/cmd/helloworld:helloworld",
+    },
     visibility = ["//visibility:private"],
 )
 
-oci_image(
+# Build a single-platform linux/arm64 image manifest, automatically transitioning
+# //api/internal/helloworld/v1/cmd/helloworld:helloworld to linux/arm64.
+image_manifest(
     name = "helloworld_distroless_static_linux_arm64_v8",
-    base = "@distroless_static_linux_arm64_v8",
-    entrypoint = ["/api/internal/helloworld/v1/cmd/helloworld/helloworld_linux_arm64"],
-    tars = [":helloworld_linux_arm64_tar"],
+    base = "@distroless_static",
+    entrypoint = ["/helloworld"],
+    labels = {
+        "org.opencontainers.image.revision": '{{or .STABLE_GIT_COMMIT "dev"}}',
+        "org.opencontainers.image.source": "https://github.com/fjarm/fjarm",
+    },
+    layers = [":helloworld_layer"],
+    platform = "@rules_go//go/toolchain:linux_arm64",
+    stamp = "auto",
 )
 
-oci_image_index(
-    name = "helloworld_image_index",
-    images = [
-        ":helloworld_distroless_static_linux_arm64_v8",
+# Push the single-platform image_manifest directly (without an image_index wrapper)
+# so GHCR only creates a single tagged version per push and no untagged child manifest.
+# SEE: https://github.com/bazel-contrib/rules_img/blob/main/docs/templating.md
+image_push(
+    name = "helloworld_push",
+    image = ":helloworld_distroless_static_linux_arm64_v8",
+    registry = "ghcr.io",
+    repository = "fjarm/fjarm/helloworld",
+    stamp = "auto",
+    tag_list = [
+        "latest",
+        '{{or .STABLE_GIT_COMMIT "dev"}}',
     ],
 )
 
-# SEE: https://github.com/bazel-contrib/bazel-lib/blob/fea951508738c95b4d18d93e444101f576458f60/lib/tests/expand_template/BUILD.bazel
-# Use the value of --embed_label under --stamp, otherwise use a deterministic constant
-# value to ensure cache hits for actions that depend on this.
-expand_template(
-    name = "stamped",
-    out = "_stamped.tags.txt",
-    data = ["helloworld.tmpl"],
-    stamp_substitutions = {
-        "{{COMMIT}}": "{{STABLE_GIT_COMMIT}}",
-    },
-    template = "helloworld.tmpl",
-)
-
-# SEE: https://github.com/bazel-contrib/rules_oci/blob/843eb01b152b884fe731a3fb4431b738ad00ea60/docs/push.md
-oci_push(
-    name = "helloworld_push",
-    image = ":helloworld_image_index",
-    remote_tags = ":stamped",
-    repository = "ghcr.io/fjarm/fjarm/helloworld",
-)
-
-oci_load(
+image_load(
     name = "helloworld_load",
     image = ":helloworld_distroless_static_linux_arm64_v8",
-    repo_tags = ["fjarm/helloworld:local"],
+    tag = "fjarm/helloworld:local",
 )

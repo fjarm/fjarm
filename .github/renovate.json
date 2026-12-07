@@ -27,7 +27,7 @@
   ],
   "packageRules": [
     {
-      "description": "Pin digests on MODULE.bazel oci.pull container images without rewriting GitHub Actions tags to SHAs",
+      "description": "Pin digests on MODULE.bazel rules_img pull container images without rewriting GitHub Actions tags to SHAs",
       "matchManagers": [
         "bazel-module"
       ],
