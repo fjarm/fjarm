@@ -41,6 +41,16 @@
       "semanticCommitType": "ci"
     },
     {
+      "description": "Keep CI on JDK 21 LTS to match Android Studio JBR and build-logic jvmToolchain(21)",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "java-jdk"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Go module updates synced with Bzlmod go_deps and Gazelle BUILD files",
       "matchManagers": [
         "gomod"
@@ -89,15 +99,16 @@
       }
     },
     {
-      "description": "Group Kotlin plugins (kotlin, parcelize, jvm, compose-compiler) and KSP together",
+      "description": "Group Kotlin plugins (kotlin, parcelize, jvm, compose-compiler), Maven plugins, and KSP together",
       "matchManagers": [
         "gradle"
       ],
       "matchPackageNames": [
-        "org.jetbrains.kotlin{.,/}**",
-        "com.google.devtools.ksp{.,/}**"
+        "/^org\\.jetbrains\\.kotlin([.:]|$)/",
+        "/^com\\.google\\.devtools\\.ksp([.:]|$)/"
       ],
-      "groupName": "Kotlin and KSP"
+      "groupName": "Kotlin and KSP",
+      "groupSlug": "kotlin-and-ksp"
     },
     {
       "description": "Group Android Gradle Plugin artifacts and plugins together",
@@ -117,9 +128,10 @@
         "gradle"
       ],
       "matchPackageNames": [
-        "com.google.dagger{.,/}**"
+        "/^com\\.google\\.dagger([.:]|$)/"
       ],
-      "groupName": "Dagger Hilt"
+      "groupName": "Dagger Hilt",
+      "groupSlug": "dagger-hilt"
     },
     {
       "description": "Group Kotlinx Coroutines runtime and test libraries together",

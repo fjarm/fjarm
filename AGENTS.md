@@ -28,13 +28,23 @@ You operate in a hierarchical environment. Before executing any task in a specif
   * Retrieve the `<artifact-number>` from `gh issue artifact list <issue-number>`, and update the checklist as tasks are completed using:
     `gh issue artifact edit <issue-number> <artifact-number> --body-file <file-path>` (Note: pass "-" as the argument to `--body-file` to read from standard input).
 * **Amendments & Pivots**:
-  * Append an amendment section to the plan artifact detailing the reason for pivot, adjusted goals, and revised checklist (see layout below).
-  * Post a brief issue comment alerting reviewers to the change in direction:
-    `gh issue comment <issue-number> --body "..."`
+  * **When `gh` CLI is available and the plan is tracked in a GitHub issue artifact**:
+    * Modify the plan artifact in place using `gh issue artifact edit <issue-number> <artifact-number> --body-file -` (updating `Objective`, `Research & Context`, `Tasks Checklist`, implementation details, and/or `Verification`) **without** adding any Plan Amendment Layout headers or sections (`---`, `## [Update: ...]`, `* **Context**`, `* **Changes to Tasks**`, `* **Revised Task Checklist**`, etc.).
+    * Retrieve the updated artifact version created by the edit using:
+      `gh issue artifact view <issue-number> <artifact-number> --json versions --jq '.versions | max_by(.version).version'`
+    * Post the full **Plan Amendment Layout** (including the plan artifact number and the updated version it applies to, e.g., `Plan Artifact #<artifact-number> (v<version>)`) as a comment on the GitHub issue using:
+      `gh issue comment <issue-number> --body-file -` (or `--body "..."`).
+  * **When `gh` CLI is unavailable and the plan has fallen back to a Markdown document under `./docs/plans/`**:
+    * Append the **Plan Amendment Layout** section to the bottom of the `./docs/plans/` Markdown document.
 * **Fallback**:
   * If the repository or CLI environment does not have issue artifacts enabled, place and maintain the plan directly in the GitHub Issue body.
-  * If GitHub is unavailable after retrying, temporarily track the plan in a local Markdown file under `./docs/plans/` named `PLAN_YYYYMMDD-short-description-implementation-plan.md`.
+  * If GitHub or the `gh` CLI is unavailable after retrying, temporarily track the plan in a local Markdown file under `./docs/plans/` named `PLAN_YYYYMMDD-short-description-implementation-plan.md`.
     * If a fallback is needed, use the closest available system tool (e.g., terminal `date` command) to fetch the exact current timestamp.
+    * When the `gh` CLI becomes available again:
+      1. Ensure a GitHub Issue exists for the task (create one via `gh issue create` if needed).
+      2. Create a `plan` issue artifact (`gh issue artifact create <issue-number> --type plan --name "<issue-number>-short-description-implementation-plan" --body-file -`) — or update the existing `plan` artifact if one already exists on the issue — containing the latest plan with all amendments applied cleanly in place and without the Plan Amendment Layout headers or sections.
+      3. Retrieve the resulting artifact version (`gh issue artifact view <issue-number> <artifact-number> --json versions --jq '.versions | max_by(.version).version'`, e.g., `1` for a newly created artifact), and post each plan amendment section from the `./docs/plans/` Markdown document in chronological order as an issue comment (`gh issue comment <issue-number> --body-file -`) referencing that plan artifact and version.
+      4. Delete the temporary `./docs/plans/` Markdown file once the plan artifact and amendment comments have been created on GitHub.
 
 ## GitHub Issue and Plan Specifications
 * **Issue Title**: Follow conventional prefix format: `<type>: <short-kebab-or-sentence-description>` (e.g., `feat: add workout rest timer` or `fix: resolve memory leak in routine viewmodel`).
@@ -68,11 +78,13 @@ Explicit commands and test scenarios to prove success (e.g., unit test commands,
 ```
 
 * **Plan Amendment Layout**:
-  * When amending an active plan, append the following section to the bottom of the artifact:
+  * When amending an active plan tracked on GitHub, post the following layout as an issue comment (omit the leading `---` separator and include `* **Applies To**` with the plan artifact number and updated version created by the edit, e.g., `Plan Artifact #1 (v2)` after an in-place edit or `Plan Artifact #1 (v1)` when created from a fallback document) and modify the plan artifact in place without these amendment headers.
+  * When `gh` is unavailable and the plan is tracked in a `./docs/plans/` Markdown file, keep the leading `---` separator, omit `* **Applies To**`, and append this section to the bottom of the Markdown document:
 ```markdown
 ---
 
 ## [Update: YYYY-MM-DD HH:MM] - Reason for Pivot
+* **Applies To**: Plan Artifact #<artifact-number> (v<version>)
 * **Context**: Explain why the original plan failed or why an update is necessary (e.g., unexpected error, scope change).
 * **Objective**: Summarize the adjusted goal.
 * **Changes to Tasks**: Specify which original steps are being abandoned, modified, or added.
