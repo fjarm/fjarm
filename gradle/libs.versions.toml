@@ -11,7 +11,7 @@ composeBom = "2026.09.00"
 # Our dependencies below
 
 ## Dagger/Hilt
-hilt = "2.60.1"
+hilt = "2.61"
 ksp = "2.3.14"
 
 ## Hilt + Compose (provides the hiltViewModel() @Composable function)
