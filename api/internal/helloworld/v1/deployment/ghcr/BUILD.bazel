@@ -19,7 +19,7 @@ image_manifest(
     base = "@distroless_static",
     entrypoint = ["/helloworld"],
     labels = {
-        "org.opencontainers.image.revision": '{{or .STABLE_GIT_COMMIT "dev"}}',
+        "org.opencontainers.image.revision": "{{or .STABLE_GIT_COMMIT \"dev\"}}",
         "org.opencontainers.image.source": "https://github.com/fjarm/fjarm",
     },
     layers = [":helloworld_layer"],
@@ -38,7 +38,7 @@ image_push(
     stamp = "auto",
     tag_list = [
         "latest",
-        '{{or .STABLE_GIT_COMMIT "dev"}}',
+        "{{or .STABLE_GIT_COMMIT \"dev\"}}",
     ],
 )
 
