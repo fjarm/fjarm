@@ -360,7 +360,7 @@
     },
     "@@rules_python+//python/private/pypi:pip.bzl%pip_internal": {
       "general": {
-        "bzlTransitiveDigest": "0+Qg7YLkEzH9b5t+M40SOjBSsrB9eR+7KpLAaRPBrM8=",
+        "bzlTransitiveDigest": "/ET1YnZyYdV2FLcABT6o7yMGaoXVM+xK7bCrxwjpDPU=",
         "usagesDigest": "OLoIStnzNObNalKEMRq99FqenhPGLFZ5utVLV4sz7OI=",
         "recordedFileInputs": {
           "@@rules_python+//tools/publish/requirements_darwin.txt": "2994136eab7e57b083c3de76faf46f70fad130bc8e7360a7fed2b288b69e79dc",
