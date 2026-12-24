@@ -37,10 +37,10 @@ fjarmProtobufKotlinLite = "36.2.0.1.20260915002858.9ccb90f2fde8"
 okHttp3 = "5.5.1"
 
 ## Navigation3
-navigation3 = "1.1.5"
+navigation3 = "1.2.2"
 
 ## ViewModel + Navigation3
-lifecycleViewModelNavigation3 = "2.11.0"
+lifecycleViewModelNavigation3 = "2.11.1"
 
 ## Robolectric
 robolectric = "4.18.1"
