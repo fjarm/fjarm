@@ -31,7 +31,7 @@ connectRpc = "0.10.0"
 
 ## Fjarm ConnectRPC messages and services
 fjarmConnectRPCKotlinLite = "0.10.0.1.20260915002858.9ccb90f2fde8"
-fjarmProtobufKotlinLite = "36.2.0.1.20260915002858.9ccb90f2fde8"
+fjarmProtobufKotlinLite = "37.0.0.1.20260915002858.9ccb90f2fde8"
 
 ## OkHttp
 okHttp3 = "5.5.1"
